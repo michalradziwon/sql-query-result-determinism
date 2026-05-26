@@ -1,0 +1,85 @@
+# Canonical scenario manifest.
+#
+# One row per scenario: "<ENGINE> <SCENARIO_ID>".
+# Engine is POSTGRES or ORACLE; scenario IDs are uppercase (A1, OA1, etc).
+#
+# This file gates the suite. ScenarioManifestTest compares the Javadoc-extracted
+# scenario set against this file:
+#   - If a new @Test method appears without a manifest row, the test FAILS so
+#     a human can review and approve the addition (append the row here).
+#   - If a manifest row exists with no matching @Test, the test FAILS so a human
+#     can confirm the removal was intentional (delete the row here).
+#
+# Keep this file sorted. Lines starting with '#' are comments and ignored.
+#
+POSTGRES A1
+POSTGRES A2
+POSTGRES A3
+POSTGRES A4
+POSTGRES B1
+POSTGRES B2
+POSTGRES B3
+POSTGRES B4
+POSTGRES B5
+POSTGRES B6
+POSTGRES C1
+POSTGRES C2
+POSTGRES C3
+POSTGRES C4
+POSTGRES C5
+POSTGRES D1
+POSTGRES D2
+POSTGRES D3
+POSTGRES D4
+POSTGRES E1
+POSTGRES E2
+POSTGRES E3
+POSTGRES F1
+POSTGRES F2
+POSTGRES F3
+POSTGRES F4
+POSTGRES G1
+POSTGRES G2
+POSTGRES H1
+POSTGRES H2
+POSTGRES H3
+POSTGRES I1
+POSTGRES I2
+POSTGRES I3
+POSTGRES I4
+POSTGRES I5
+POSTGRES J1
+POSTGRES J2
+POSTGRES J3
+POSTGRES J4
+POSTGRES K1
+POSTGRES K2
+POSTGRES K3
+POSTGRES L1
+POSTGRES L2
+POSTGRES L3
+POSTGRES M1
+POSTGRES M2
+POSTGRES M3
+POSTGRES N1
+POSTGRES N2
+ORACLE OA1
+ORACLE OA2
+ORACLE OB1
+ORACLE OB2
+ORACLE OB3
+ORACLE OC1
+ORACLE OC2
+ORACLE OD1
+ORACLE OD2
+ORACLE OE1
+ORACLE OE2
+ORACLE OF1
+ORACLE OF2
+ORACLE OG1
+ORACLE OG2
+ORACLE OH1
+ORACLE OH2
+ORACLE OI1
+ORACLE OI2
+ORACLE OJ1

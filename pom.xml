@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.example</groupId>
+    <artifactId>sql-query-result-determinism</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <name>PostgreSQL and Oracle Row-Order Determinism Test Suite</name>
+    <description>JUnit 5 + Testcontainers suite proving PG 12-18 and Oracle 23ai/26ai row-ordering behavior without ORDER BY.</description>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <pg.image>postgres:14-alpine</pg.image>
+
+        <junit.version>5.11.3</junit.version>
+        <testcontainers.version>1.20.4</testcontainers.version>
+        <postgresql.version>42.7.4</postgresql.version>
+        <assertj.version>3.26.3</assertj.version>
+        <javaparser.version>3.26.2</javaparser.version>
+        <slf4j.version>2.0.16</slf4j.version>
+        <oracle.jdbc.version>23.7.0.25.01</oracle.jdbc.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${postgresql.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.javaparser</groupId>
+            <artifactId>javaparser-core</artifactId>
+            <version>${javaparser.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>${slf4j.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>${testcontainers.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${testcontainers.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.oracle.database.jdbc</groupId>
+            <artifactId>ojdbc11</artifactId>
+            <version>${oracle.jdbc.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>oracle-free</artifactId>
+            <version>${testcontainers.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <pg.image>${pg.image}</pg.image>
+                    </systemPropertyVariables>
+                    <includes>
+                        <include>**/*Test.java</include>
+                    </includes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.5.2</version>
+                <!-- Per-engine executions live under <profiles> below.
+                     `postgres` profile (active by default) runs the PG 12-18 sweep.
+                     `oracle` profile runs the Oracle 23ai/26ai Free suite. -->
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>postgres</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <!-- Run the full PG IT suite once per supported PG major version.
+                                 Each execution is independent: a fresh JVM fork, new containers,
+                                 results in target/multi-version/pg{N}/failsafe/.
+                                 testFailureIgnore=true lets all 7 runs complete even if some
+                                 scenarios fail on a given version; the final verify-pg14
+                                 execution re-checks the canonical PG 14 results and fails the
+                                 build only if PG 14 has unexpected failures.
+                                 Oracle ITs are excluded explicitly. -->
+                            <execution>
+                                <id>pg-12</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:12-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg12/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>pg-13</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:13-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg13/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>pg-14</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:14-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg14/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>pg-15</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:15-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg15/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>pg-16</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:16-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg16/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>pg-17</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:17-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg17/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>pg-18</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <systemPropertyVariables>
+                                        <pg.image>postgres:18-alpine</pg.image>
+                                    </systemPropertyVariables>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg18/failsafe</reportsDirectory>
+                                    <testFailureIgnore>true</testFailureIgnore>
+                                    <includes><include>**/*IT.java</include></includes>
+                                    <excludes><exclude>**/oracle/**/*IT.java</exclude></excludes>
+                                </configuration>
+                            </execution>
+                            <!-- Final verify: check the canonical PG 14 report only.
+                                 This fails the build if PG 14 has unexpected test failures,
+                                 while allowing version-gated skips on other versions to pass. -->
+                            <execution>
+                                <id>verify-pg14</id>
+                                <phase>verify</phase>
+                                <goals><goal>verify</goal></goals>
+                                <configuration>
+                                    <reportsDirectory>${project.build.directory}/multi-version/pg14/failsafe</reportsDirectory>
+                                    <testFailureIgnore>false</testFailureIgnore>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>oracle</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>oracle-free</id>
+                                <phase>integration-test</phase>
+                                <goals><goal>integration-test</goal></goals>
+                                <configuration>
+                                    <reportsDirectory>${project.build.directory}/oracle/failsafe</reportsDirectory>
+                                    <testFailureIgnore>false</testFailureIgnore>
+                                    <includes>
+                                        <include>**/oracle/**/*IT.java</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>verify-oracle</id>
+                                <phase>verify</phase>
+                                <goals><goal>verify</goal></goals>
+                                <configuration>
+                                    <reportsDirectory>${project.build.directory}/oracle/failsafe</reportsDirectory>
+                                    <testFailureIgnore>false</testFailureIgnore>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Pre-commit hook: when any test Javadoc or report-builder source changes,
+# regenerate docs/index.html and stage the result so the published report
+# never drifts from the committed code.
+#
+# To enable this hook in your clone, run once:
+#     git config core.hooksPath .githooks
+
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+# We only care about commits that touch the suite or the report generator.
+# Other commits skip the regenerate step to keep them snappy.
+if ! git diff --cached --name-only \
+        | grep -qE '^(src/test/java/.*\.java|src/main/java/com/example/sqldeterminism/report/.*\.java|docs/oracle-vs-postgres-ordering\.md)$'; then
+    exit 0
+fi
+
+echo "[pre-commit] suite or report source touched - regenerating docs/index.html"
+scripts/build-report.sh
+
+# Stage the regenerated report so the commit includes a matching docs/index.html.
+git add docs/index.html

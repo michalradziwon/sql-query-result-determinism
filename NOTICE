@@ -1,0 +1,47 @@
+sql-query-result-determinism
+Copyright (c) 2026 Mike
+
+This project is an independent, community-maintained test suite. It is
+not affiliated with, endorsed by, or sponsored by Oracle Corporation,
+the PostgreSQL Global Development Group, the H2 Database project, or
+any other database vendor.
+
+Trademark notice:
+
+  "Oracle" and "Oracle Database" are registered trademarks of Oracle
+  Corporation.
+
+  "PostgreSQL" and the PostgreSQL slonik logo are trademarks of the
+  PostgreSQL Community Association of Canada.
+
+  All other trademarks are the property of their respective owners.
+
+These marks are used here in a strictly descriptive, nominative sense
+to identify the database products whose documented row-ordering
+behavior this project tests. No claim of ownership, sponsorship, or
+endorsement is made or implied.
+
+Third-party components fetched at build/test time (not redistributed
+by this project):
+
+  - Oracle Database 23ai Free, via the gvenzl/oracle-free Docker image
+    Licensed under the Oracle Free Use Terms and Conditions
+    https://www.oracle.com/downloads/licenses/oracle-free-license.html
+
+  - Oracle JDBC driver, com.oracle.database.jdbc:ojdbc11
+    Pulled from Maven Central; licensed under the Oracle Free Use
+    Terms and Conditions
+    https://central.sonatype.com/artifact/com.oracle.database.jdbc/ojdbc11
+
+  - PostgreSQL community Docker images (postgres:12-alpine through
+    postgres:18-alpine), pulled at test time
+    PostgreSQL itself is released under the PostgreSQL Licence
+    https://www.postgresql.org/about/licence/
+
+Nature of this test suite:
+
+  This suite is a behavioral and correctness test suite. It does not
+  measure, publish, or make any claim about the performance of any
+  database product. It does not constitute a benchmark within the
+  meaning of any vendor license, and it does not publish performance
+  results, throughput numbers, latency comparisons, or rankings.
